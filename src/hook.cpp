@@ -560,21 +560,35 @@ namespace hooks
 		}
 	};
 
-	void SpellCastHook::SetCurrentSpellImpl(RE::ActorMagicCaster *caster, RE::MagicItem *a_spell)
+	bool DrinkPotionHook::Thunk(RE::Character *a_actor, RE::AlchemyItem *a_potion, RE::ExtraDataList *a_extralist)
 	{
-		if (auto a_actor = caster->GetCasterAsActor(); a_actor && a_spell && OnMeleeHitHook::GetBoolVariable(a_actor, "bNSV_IsinCombat") && caster->currentSpell && (caster->currentSpell->GetSpellType() == RE::MagicSystem::SpellType::kSpell || caster->currentSpell->GetSpellType() == RE::MagicSystem::SpellType::kStaffEnchantment || caster->currentSpell->GetSpellType() == RE::MagicSystem::SpellType::kScroll) && (!OnMeleeHitHook::GetBoolVariable(a_actor, "bEquipOK") || OnMeleeHitHook::GetIntVariable(a_actor, "iMagicState") == 1))
-		{
-			return;
-		}
-		return func3(caster, a_spell);
+		// if (a_actor)
+		// {
+		// 	// logger::info("{} is requesting to drink potion", a_actor->GetName());
+
+		// 	if (!(a_actor->Is3DLoaded() && a_actor->GetParentCell() && a_actor->GetParentCell()->cellState && a_actor->GetParentCell()->cellState == RE::TESObjectCELL::CellState::kAttached))
+		// 	{
+		// 		if (a_potion)
+		// 		{
+		// 			logger::info("Preventing {} from drinking {} in unloaded cell", a_actor->GetName(), a_potion->GetName());
+		// 		}
+		// 		else
+		// 		{
+		// 			logger::info("Preventing {} from drinking a potion in unloaded cell", a_actor->GetName());
+		// 		}
+
+		// 		return false;
+		// 	}
+		// }
+		return _func(a_actor, a_potion, a_extralist);
 	}
 
-	void SpellCastHook::Install()
+	void DrinkPotionHook::Install()
 	{
-		logger::info("CurrentSpell Hook Installed");
-		REL::Relocation<uintptr_t> ActorCasterVtbl{RE::VTABLE_ActorMagicCaster[0]};
-
-		SpellCastHook::func3 = ActorCasterVtbl.write_vfunc(0x10, &SpellCastHook::SetCurrentSpellImpl);
+		logger::info("Sinking drink potion hook for NPC");
+		REL::Relocation<uintptr_t> npcPtr{RE::VTABLE_Character[0]};
+		DrinkPotionHook::_func = npcPtr.write_vfunc(0x10F, DrinkPotionHook::Thunk);
+		logger::info("Sinking complete.");
 	}
 
 	float OnMeleeHitHook::get_angle_he_me(RE::Actor *me, RE::Actor *he, RE::BGSAttackData *attackdata){

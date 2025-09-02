@@ -51,26 +51,16 @@ namespace hooks
 	bool GetLineOfSight(const RE::Actor *a_actor, const RE::Actor *a_target, float a_comparison_value);
 	bool GetIsGhost(const RE::Actor *a_actor, float a_comparison_value);
 
-
-	struct SpellCastHook
+	struct DrinkPotionHook
 	{
 	public:
-		static void SetCurrentSpellImpl(RE::ActorMagicCaster *caster, RE::MagicItem *a_spell);
+		static bool Thunk(RE::Character *a_actor, RE::AlchemyItem *a_potion, RE::ExtraDataList *a_extralist);
 
-		static inline REL::Relocation<decltype(SetCurrentSpellImpl)> func3;
+		inline static REL::Relocation<decltype(&Thunk)> _func;
 
 		static void Install();
 	};
 
-	struct CombatMagic
-	{
-	public:
-		static bool CheckShouldEquip_Impl(RE::CombatInventoryItemMagic *a_caster, RE::CombatController *a_combatController);
-
-		static inline REL::Relocation<decltype(CheckShouldEquip_Impl)> func3;
-
-		static void Install();
-	};
 
 
 	template <class T>

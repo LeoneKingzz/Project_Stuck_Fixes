@@ -9,7 +9,6 @@ void MessageHandler(SKSE::MessagingInterface::Message *a_msg)
 		hooks::OnMeleeHitHook::install();
 		// hooks::InputEventHandler::SinkEventHandlers();
 		//hooks::install_postload();
-		//hooks::SpellCastHook::Install();
 
 		break;
 
@@ -34,5 +33,5 @@ void Init()
 
 void Load(){
 	hooks::OnMeleeHitHook::install_protected();
-	//hooks::SpellCastHook::Install();
+	// hooks::DrinkPotionHook::Install();
 }
