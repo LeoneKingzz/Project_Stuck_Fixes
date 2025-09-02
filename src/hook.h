@@ -158,17 +158,12 @@ namespace hooks
 
 		static void install();
 		static void install_pluginListener();
-		static void Install_onLoad_actor(){
-			Install_actor();
-		}
+
 		static void install_protected(){
 			Install_Update();
 		}
-		static void install_Aim()
-		{
-			Install_AimController();
-		}
-		void init();
+
+		// void init();
 
 		static bool BindPapyrusFunctions(VM* vm);
 		static void Set_iFrames(RE::Actor* actor);
@@ -504,47 +499,7 @@ namespace hooks
 			static inline REL::Relocation<decltype(thunk)> func;
 		};
 
-		struct ShouldBackgroundClone
-		{
-			static bool thunk(RE::Character *actor)
-			{
-				//	logger::debug("Distribute: ShouldBackgroundClone({})", *(actor->As<RE::Actor>()));
-				if (auto npc = actor->GetActorBase())
-				{
-					if (!npc->IsPlayer() || !npc->IsDeleted())
-					{
-						GetSingleton()->Scan_Valid_Caster(actor);
-						//logger::info("On Load Hook Active.");
-					}
-					//detail::distribute_on_load(actor, npc);
-				}
-				return func(actor);
-			}
-			static inline REL::Relocation<decltype(thunk)> func;
-		};
-
-		struct LaunchSpellProjectile
-		{
-			static void thunk(RE::ProjectileHandle &projectile, RE::Projectile::LaunchData &launchData)
-			{
-
-				auto a_actor = launchData.shooter ? launchData.shooter->As<RE::Actor>() : nullptr;
-				GetSingleton()->Retarget_Allied_Projectile(a_actor, projectile, launchData);
-				func(projectile, launchData);
-			}
-
-			static inline REL::Relocation<decltype(thunk)> func;
-		};
-
-		static void Install_AimController(){
-			REL::Relocation<std::uintptr_t> launchSpell{RELOCATION_ID(33672, 34452), REL::Relocate(0x377, 0x354)};
-			stl::write_thunk_call<LaunchSpellProjectile>(launchSpell.address());
-		}
-
-		static void Install_actor()
-		{
-			stl::write_vfunc<RE::Character, 0x6D, ShouldBackgroundClone>();
-		}
+		
 
 		static void Install_Update(){
 			stl::write_vfunc<RE::Character, 0xAD, Actor_Update>();

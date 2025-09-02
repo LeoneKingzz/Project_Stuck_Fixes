@@ -521,7 +521,6 @@ namespace hooks
 				return RE::BSEventNotifyControl::kContinue;
 			}
 
-			OnMeleeHitHook::GetSingleton()->scan_activeRunes(nullptr, nullptr, false, false, true);
 
 			return RE::BSEventNotifyControl::kContinue;
 		}
