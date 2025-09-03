@@ -1229,35 +1229,35 @@ namespace hooks
 			}
 		}
 
-		a_actor->SetGraphVariableBool("bPSF_IsUpdating", false);
+		a_actor->SetGraphVariableBool("bPCEF_IsUpdating", false);
 	}
 
 	void OnMeleeHitHook::Update(RE::Actor* a_actor, [[maybe_unused]] float a_delta)
 	{
 		if (a_actor->GetActorRuntimeData().currentProcess && a_actor->GetActorRuntimeData().currentProcess->InHighProcess() && a_actor->Is3DLoaded() && !a_actor->IsPlayerRef()){
 			
-			if (Actor_GetCombatState(a_actor) == RE::ACTOR_COMBAT_STATE::kCombat && !GetBoolVariable(a_actor, "bPSF_IsUpdating"))
+			if (Actor_GetCombatState(a_actor) == RE::ACTOR_COMBAT_STATE::kCombat && !GetBoolVariable(a_actor, "bPCEF_IsUpdating"))
 			{
 				if (!(a_actor->IsAttacking() || IsCasting(a_actor)) && !IsMoving(a_actor) && !a_actor->GetActorRuntimeData().currentCombatTarget)
 				{
-					a_actor->SetGraphVariableBool("bPSF_IsUpdating", true);
+					a_actor->SetGraphVariableBool("bPCEF_IsUpdating", true);
 					GetSingleton()->RegisterforUpdate(a_actor, std::make_tuple(nullptr, std::chrono::steady_clock::now(), 4000ms, "EvaluateAI_NoTarget_Update"));
 				}
 				else if (IsCasting(a_actor) && !IsMoving(a_actor) && !a_actor->GetActorRuntimeData().currentCombatTarget)
 				{
-					a_actor->SetGraphVariableBool("bPSF_IsUpdating", true);
+					a_actor->SetGraphVariableBool("bPCEF_IsUpdating", true);
 					GetSingleton()->RegisterforUpdate(a_actor, std::make_tuple(nullptr, std::chrono::steady_clock::now(), 4000ms, "EvaluateAI_NoTarget_Update"));
 				}
 				else if (!a_actor->GetActorRuntimeData().currentCombatTarget)
 				{
-					a_actor->SetGraphVariableBool("bPSF_IsUpdating", true);
+					a_actor->SetGraphVariableBool("bPCEF_IsUpdating", true);
 					GetSingleton()->RegisterforUpdate(a_actor, std::make_tuple(nullptr, std::chrono::steady_clock::now(), 4000ms, "EvaluateAI_NoTarget_Update"));
 					
 				}
 				else if (a_actor->GetActorRuntimeData().currentCombatTarget && a_actor->GetActorRuntimeData().currentCombatTarget.get() 
 				&& a_actor->GetActorRuntimeData().currentCombatTarget.get().get() && a_actor->GetActorRuntimeData().currentCombatTarget.get().get()->IsDead())
 				{
-					a_actor->SetGraphVariableBool("bPSF_IsUpdating", true);
+					a_actor->SetGraphVariableBool("bPCEF_IsUpdating", true);
 					GetSingleton()->RegisterforUpdate(a_actor, std::make_tuple(nullptr, std::chrono::steady_clock::now(), 4000ms, "EvaluateAI_NoTarget_Update"));
 				}
 			}
