@@ -29,13 +29,16 @@ namespace hooks
 	using EventResult = RE::BSEventNotifyControl;
 
 	using tActor_IsMoving = bool (*)(RE::Actor* a_this);
-	//static REL::Relocation<tActor_IsMoving> IsMoving{ REL::VariantID(36928, 37953, 0x6116C0) };
+	static REL::Relocation<tActor_IsMoving> IsMoving{ REL::VariantID(36928, 37953, 0x6116C0) };
 
 	typedef float (*tActor_GetReach)(RE::Actor* a_this);
 	static REL::Relocation<tActor_GetReach> Actor_GetReach{ RELOCATION_ID(37588, 38538) };
 
 	using tExtra_Quest = bool (*)(RE::ExtraDataList *a_this);
 	static REL::Relocation<tExtra_Quest> HasQuestObjectAlias{RELOCATION_ID(11913, 12052)};
+
+	using tActor_GetCombatState = RE::ACTOR_COMBAT_STATE (*)(RE::Actor *a_this);
+	static REL::Relocation<tActor_GetCombatState> Actor_GetCombatState{REL::VariantID(37603, 38556, 0x62DD00)}; // 624E90, 64A520, 62DD00
 
 	union ConditionParam
 	{
@@ -185,7 +188,7 @@ namespace hooks
 		float confidence_threshold(RE::Actor *a_actor, int confidence, bool inverse = false);
 		float get_personal_threatRatio(RE::Actor *protagonist, RE::Actor *combat_target);
 		float get_personal_survivalRatio(RE::Actor *protagonist, RE::Actor *combat_target);
-		void RegisterforUpdate(RE::Actor *a_actor, std::tuple<RE::MagicCaster *, std::chrono::steady_clock::time_point, std::chrono::milliseconds, std::string> data);
+		void RegisterforUpdate(RE::Actor *a_actor, std::tuple<RE::Actor *, std::chrono::steady_clock::time_point, std::chrono::milliseconds, std::string> data);
 		void Process_Updates(RE::Actor *a_actor, std::chrono::steady_clock::time_point time_now);
 		static bool GetBoolVariable(RE::Actor *a_actor, std::string a_string);
 		static int GetIntVariable(RE::Actor *a_actor, std::string a_string);
@@ -193,6 +196,7 @@ namespace hooks
 		void register_allied_target(RE::Actor *a_actor, RE::TESObjectREFR *a_ally);
 		RE::TESObjectREFR *get_allied_target(RE::Actor *a_actor);
 		void clear_allied_targets(RE::Actor *a_actor, bool clear_all);
+		void Evaluate_Combat_AI(RE::Actor *a_actor);
 		static bool getrace_VLserana(RE::Actor *a_actor)
 		{
 			bool result = false;
@@ -494,7 +498,7 @@ namespace hooks
 		static void Install_Update(){
 			stl::write_vfunc<RE::Character, 0xAD, Actor_Update>();
 		}
-		std::unordered_map<RE::Actor *, std::vector<std::tuple<RE::MagicCaster *, std::chrono::steady_clock::time_point, std::chrono::milliseconds, std::string>>> _Timer;
+		std::unordered_map<RE::Actor *, std::vector<std::tuple<RE::Actor *, std::chrono::steady_clock::time_point, std::chrono::milliseconds, std::string>>> _Timer;
 	};
 
 	class InputEventHandler : public RE::BSTEventSink<RE::InputEvent*>

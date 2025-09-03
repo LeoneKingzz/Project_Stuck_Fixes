@@ -414,18 +414,17 @@ namespace hooks
 
 		RE::BSEventNotifyControl ProcessEvent(const RE::TESDeathEvent *event, RE::BSTEventSource<RE::TESDeathEvent> *)
 		{
-			auto a_actor = event->actorDying->As<RE::Actor>();
-
-			if (!a_actor)
+			if (!event || !event->actorDying)
 			{
 				return RE::BSEventNotifyControl::kContinue;
 			}
+			const auto a_actor = event->actorDying->As<RE::Actor>();
 
-			if (a_actor->IsPlayerRef()){
-				
-			}else{
-				
+			if (!a_actor || a_actor->IsPlayerRef())
+			{
+				return RE::BSEventNotifyControl::kContinue;
 			}
+			
 
 			return RE::BSEventNotifyControl::kContinue;
 		}
@@ -469,17 +468,17 @@ namespace hooks
 
 		RE::BSEventNotifyControl ProcessEvent(const SKSE::ModCallbackEvent* event, RE::BSTEventSource<SKSE::ModCallbackEvent>*)
 		{
-			if (!event || event->eventName.empty())
-			{
-				return RE::BSEventNotifyControl::kContinue;
-			}
+			// if (!event || event->eventName.empty())
+			// {
+			// 	return RE::BSEventNotifyControl::kContinue;
+			// }
 
-			if (event->eventName == "CustomYEvent")
-			{
-				logger::info("Custom Event Recieved");
+			// if (event->eventName == "CustomYEvent")
+			// {
+			// 	logger::info("Custom Event Recieved");
 
-				// Settings::GetSingleton()->Load();
-			}
+			// 	// Settings::GetSingleton()->Load();
+			// }
 
 
 			return RE::BSEventNotifyControl::kContinue;
@@ -1106,12 +1105,12 @@ namespace hooks
 		return dist(generator);
 	}
 
-	void OnMeleeHitHook::RegisterforUpdate(RE::Actor *a_actor, std::tuple<RE::MagicCaster *, std::chrono::steady_clock::time_point, std::chrono::milliseconds, std::string> data)
+	void OnMeleeHitHook::RegisterforUpdate(RE::Actor *a_actor, std::tuple<RE::Actor*, std::chrono::steady_clock::time_point, std::chrono::milliseconds, std::string> data)
 	{
 		auto itt = _Timer.find(a_actor);
 		if (itt == _Timer.end())
 		{
-			std::vector<std::tuple<RE::MagicCaster *, std::chrono::steady_clock::time_point, std::chrono::milliseconds, std::string>> Hen;
+			std::vector<std::tuple<RE::Actor *, std::chrono::steady_clock::time_point, std::chrono::milliseconds, std::string>> Hen;
 			Hen.push_back(data);
 			_Timer.insert({a_actor, Hen});
 		}
@@ -1173,13 +1172,97 @@ namespace hooks
 		}
 	}
 
+	void OnMeleeHitHook::Evaluate_Combat_AI(RE::Actor *a_actor)
+	{
+		if (const auto combatGroup = a_actor->GetCombatGroup(); combatGroup)
+		{
+			bool isincombat = false;
+			for (const auto &targetData : combatGroup->targets)
+			{
+				if (const auto targetHandle = targetData.targetHandle; targetHandle)
+				{
+					if (const auto targetPtr = targetData.targetHandle.get(); targetPtr)
+					{
+						if (const auto target = targetPtr.get(); target)
+						{
+							if (!target->IsDead())
+							{
+								isincombat = true;
+								break;
+							}
+						}
+					}
+				}
+
+				continue;
+			}
+			if (!isincombat)
+			{
+				logger::info("{} might be stuck in combat. No targets found. Evaluating AI", a_actor->GetName());
+				a_actor->EvaluatePackage(true, true);
+			}
+		}
+		else
+		{
+			if (Actor_GetCombatState(a_actor) == RE::ACTOR_COMBAT_STATE::kCombat)
+			{
+				if (!(a_actor->IsAttacking() || IsCasting(a_actor)) && !IsMoving(a_actor) && !a_actor->GetActorRuntimeData().currentCombatTarget)
+				{
+					logger::info("{} might be stuck in combat. {} is not attacking or casting or moving. No combat group found. Evaluting AI", a_actor->GetName(), a_actor->GetName());
+					a_actor->EvaluatePackage(true, true);
+				}
+				else if (IsCasting(a_actor) && !IsMoving(a_actor) && !a_actor->GetActorRuntimeData().currentCombatTarget)
+				{
+					logger::info("{} might be stuck in combat. {} is casting but isn't moving and doesn't have a combat group. Evaluting AI", a_actor->GetName(), a_actor->GetName());
+					a_actor->EvaluatePackage(true, true);
+				}
+				else if (!a_actor->GetActorRuntimeData().currentCombatTarget)
+				{
+					logger::info("{} might be stuck in combat. No combat target or combat group found. Evaluting AI", a_actor->GetName());
+					a_actor->EvaluatePackage(true, true);
+				}
+				else if (a_actor->GetActorRuntimeData().currentCombatTarget && a_actor->GetActorRuntimeData().currentCombatTarget.get() && a_actor->GetActorRuntimeData().currentCombatTarget.get().get() && a_actor->GetActorRuntimeData().currentCombatTarget.get().get()->IsDead())
+				{
+					logger::info("{} might be stuck in combat. No combat group found. {} is the combatTarget but is dead. Evaluting AI", a_actor->GetName(), a_actor->GetActorRuntimeData().currentCombatTarget.get().get()->GetName());
+					a_actor->EvaluatePackage(true, true);
+				}
+			}
+		}
+
+		a_actor->SetGraphVariableBool("bPSF_IsUpdating", false);
+	}
+
 	void OnMeleeHitHook::Update(RE::Actor* a_actor, [[maybe_unused]] float a_delta)
 	{
 		if (a_actor->GetActorRuntimeData().currentProcess && a_actor->GetActorRuntimeData().currentProcess->InHighProcess() && a_actor->Is3DLoaded()){
-			// if (GetBoolVariable(a_actor, ""))
-			// {	
-			// }
-			// GetSingleton()->Process_Updates(a_actor, std::chrono::steady_clock::now());
+			
+			if (Actor_GetCombatState(a_actor) == RE::ACTOR_COMBAT_STATE::kCombat && !GetBoolVariable(a_actor, "bPSF_IsUpdating"))
+			{
+				if (!(a_actor->IsAttacking() || IsCasting(a_actor)) && !IsMoving(a_actor) && !a_actor->GetActorRuntimeData().currentCombatTarget)
+				{
+					a_actor->SetGraphVariableBool("bPSF_IsUpdating", true);
+					GetSingleton()->RegisterforUpdate(a_actor, std::make_tuple(nullptr, std::chrono::steady_clock::now(), 4000ms, "EvaluateAI_NoTarget_Update"));
+				}
+				else if (IsCasting(a_actor) && !IsMoving(a_actor) && !a_actor->GetActorRuntimeData().currentCombatTarget)
+				{
+					a_actor->SetGraphVariableBool("bPSF_IsUpdating", true);
+					GetSingleton()->RegisterforUpdate(a_actor, std::make_tuple(nullptr, std::chrono::steady_clock::now(), 4000ms, "EvaluateAI_NoTarget_Update"));
+				}
+				else if (!a_actor->GetActorRuntimeData().currentCombatTarget)
+				{
+					a_actor->SetGraphVariableBool("bPSF_IsUpdating", true);
+					GetSingleton()->RegisterforUpdate(a_actor, std::make_tuple(nullptr, std::chrono::steady_clock::now(), 4000ms, "EvaluateAI_NoTarget_Update"));
+					
+				}
+				else if (a_actor->GetActorRuntimeData().currentCombatTarget && a_actor->GetActorRuntimeData().currentCombatTarget.get() 
+				&& a_actor->GetActorRuntimeData().currentCombatTarget.get().get() && a_actor->GetActorRuntimeData().currentCombatTarget.get().get()->IsDead())
+				{
+					a_actor->SetGraphVariableBool("bPSF_IsUpdating", true);
+					GetSingleton()->RegisterforUpdate(a_actor, std::make_tuple(nullptr, std::chrono::steady_clock::now(), 4000ms, "EvaluateAI_NoTarget_Update"));
+				}
+			}
+
+			GetSingleton()->Process_Updates(a_actor, std::chrono::steady_clock::now());
 		}
 	}
 
@@ -1193,26 +1276,29 @@ namespace hooks
 				{
 					for (auto data : it->second)
 					{
-						RE::MagicCaster *caster = nullptr;
+						RE::Actor *a_target = nullptr;
 						std::chrono::steady_clock::time_point time_initial;
 						std::chrono::milliseconds time_required;
 						std::string function;
-						std::tie(caster, time_initial, time_required, function) = data;
+						std::tie(a_target, time_initial, time_required, function) = data;
 
 						if (duration_cast<std::chrono::milliseconds>(time_now - time_initial).count() >= time_required.count())
 						{
 							auto H = RE::TESDataHandler::GetSingleton();
 							switch (hash(function.c_str(), function.size()))
 							{
-							case "Dummy_Update"_h:
+							case "EvaluateAI_NoTarget_Update"_h:
+								Evaluate_Combat_AI(a_actor);
+								break;
 
+							case "EvaluateAI_TargetPresent_Update"_h:
 
 								break;
 
 							default:
 								break;
 							}
-							std::vector<std::tuple<RE::MagicCaster *, std::chrono::steady_clock::time_point, std::chrono::milliseconds, std::string>>::iterator position = std::find(it->second.begin(), it->second.end(), data);
+							std::vector<std::tuple<RE::Actor *, std::chrono::steady_clock::time_point, std::chrono::milliseconds, std::string>>::iterator position = std::find(it->second.begin(), it->second.end(), data);
 							if (position != it->second.end())
 							{
 								it->second.erase(position);
