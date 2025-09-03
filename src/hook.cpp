@@ -1234,7 +1234,7 @@ namespace hooks
 
 	void OnMeleeHitHook::Update(RE::Actor* a_actor, [[maybe_unused]] float a_delta)
 	{
-		if (a_actor->GetActorRuntimeData().currentProcess && a_actor->GetActorRuntimeData().currentProcess->InHighProcess() && a_actor->Is3DLoaded()){
+		if (a_actor->GetActorRuntimeData().currentProcess && a_actor->GetActorRuntimeData().currentProcess->InHighProcess() && a_actor->Is3DLoaded() && !a_actor->IsPlayerRef()){
 			
 			if (Actor_GetCombatState(a_actor) == RE::ACTOR_COMBAT_STATE::kCombat && !GetBoolVariable(a_actor, "bPSF_IsUpdating"))
 			{
