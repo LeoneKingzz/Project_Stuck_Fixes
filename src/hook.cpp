@@ -1291,10 +1291,6 @@ namespace hooks
 								Evaluate_Combat_AI(a_actor);
 								break;
 
-							case "EvaluateAI_TargetPresent_Update"_h:
-
-								break;
-
 							default:
 								break;
 							}
