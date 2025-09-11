@@ -1261,52 +1261,54 @@ namespace hooks
 					GetSingleton()->RegisterforUpdate(a_actor, std::make_tuple(nullptr, std::chrono::steady_clock::now(), 4000ms, "EvaluateAI_NoTarget_Update"));
 				}
 			}
-
-			GetSingleton()->Process_Updates(a_actor, std::chrono::steady_clock::now());
+			if (GetBoolVariable(a_actor, "bPCEF_IsUpdating"))
+			{
+				GetSingleton()->Process_Updates(a_actor, std::chrono::steady_clock::now());
+			}
 		}
 	}
 
 	void OnMeleeHitHook::Process_Updates(RE::Actor *a_actor, std::chrono::steady_clock::time_point time_now)
 	{
-		for (auto it = _Timer.begin(); it != _Timer.end(); ++it)
+		if(!a_actor){
+			return;
+		}
+		const auto it = _Timer.find(a_actor);
+		if (it != _Timer.end())
 		{
-			if (it->first && it->first == a_actor)
+			if (!it->second.empty())
 			{
-				if (!it->second.empty())
+				for (auto data : it->second)
 				{
-					for (auto data : it->second)
+					RE::Actor *a_target = nullptr;
+					std::chrono::steady_clock::time_point time_initial;
+					std::chrono::milliseconds time_required;
+					std::string function;
+					std::tie(a_target, time_initial, time_required, function) = data;
+
+					if (duration_cast<std::chrono::milliseconds>(time_now - time_initial).count() >= time_required.count())
 					{
-						RE::Actor *a_target = nullptr;
-						std::chrono::steady_clock::time_point time_initial;
-						std::chrono::milliseconds time_required;
-						std::string function;
-						std::tie(a_target, time_initial, time_required, function) = data;
-
-						if (duration_cast<std::chrono::milliseconds>(time_now - time_initial).count() >= time_required.count())
+						auto H = RE::TESDataHandler::GetSingleton();
+						switch (hash(function.c_str(), function.size()))
 						{
-							auto H = RE::TESDataHandler::GetSingleton();
-							switch (hash(function.c_str(), function.size()))
-							{
-							case "EvaluateAI_NoTarget_Update"_h:
-								Evaluate_Combat_AI(a_actor);
-								break;
+						case "EvaluateAI_NoTarget_Update"_h:
+							Evaluate_Combat_AI(a_actor);
+							break;
 
-							default:
-								break;
-							}
-							std::vector<std::tuple<RE::Actor *, std::chrono::steady_clock::time_point, std::chrono::milliseconds, std::string>>::iterator position = std::find(it->second.begin(), it->second.end(), data);
-							if (position != it->second.end())
-							{
-								it->second.erase(position);
-							}
+						default:
+							break;
+						}
+						std::vector<std::tuple<RE::Actor *, std::chrono::steady_clock::time_point, std::chrono::milliseconds, std::string>>::iterator position = std::find(it->second.begin(), it->second.end(), data);
+						if (position != it->second.end())
+						{
+							it->second.erase(position);
 						}
 					}
 				}
-				else
-				{
-					_Timer.erase(it);
-				}
-				break;
+			}
+			else
+			{
+				_Timer.erase(it);
 			}
 		}
 	}
