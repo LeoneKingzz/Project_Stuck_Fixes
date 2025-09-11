@@ -1273,7 +1273,7 @@ namespace hooks
 		if(!a_actor){
 			return;
 		}
-		const auto it = _Timer.find(a_actor);
+		const auto &it = _Timer.find(a_actor);
 		if (it != _Timer.end())
 		{
 			if (!it->second.empty())
