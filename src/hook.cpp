@@ -1174,6 +1174,10 @@ namespace hooks
 
 	void OnMeleeHitHook::Evaluate_Combat_AI(RE::Actor *a_actor)
 	{
+		if(!a_actor){
+			return;
+		}
+
 		if (const auto combatGroup = a_actor->GetCombatGroup(); combatGroup)
 		{
 			bool isincombat = false;
